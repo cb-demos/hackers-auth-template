@@ -34,7 +34,8 @@ jobs:
     uses: TARGET_ORG/PROJECT_NAME-workflows/container-build.yaml
     vars: inherit
     secrets: inherit
-    inputs:
+    with:
       appName: hackers-auth
       versionStart: "2.0"
+      repo: TARGET_ORG/PROJECT_NAME-auth
     needs: test
