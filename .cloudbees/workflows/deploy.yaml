@@ -16,13 +16,38 @@ on:
 
 jobs:
   deploy:
-    uses: TARGET_ORG/PROJECT_NAME-workflows/helm-deploy.yaml
-    vars: inherit
-    secrets: inherit
-    with:
-      artifact-id: ${{ inputs.artifact-id }}
-      artifactVersion: ${{ inputs.artifactVersion }}
-      environment: ${{ inputs.environment }}
-      hostname: hackers-auth.${{ inputs.environment }}.preview.cb-demos.io
-      appName: hackers-auth
-      repo: TARGET_ORG/PROJECT_NAME-auth
+    environment: ${{ inputs.environment }}
+    steps:
+      - name: Checkout
+        uses: cloudbees-io/checkout@v1
+        with:
+          repository: TARGET_ORG/PROJECT_NAME-auth
+      - uses: cloudbees-days/setup-kubeconfig
+        name: Set kubeconfig
+        with:
+          kubeconfig: ${{ secrets.KUBECONFIG }}
+      - id: install-chart
+        name: Install helm chart
+        uses: cloudbees-io/helm-install@v1
+        with:
+          chart-location: ${{ cloudbees.workspace }}/chart
+          release-name: PROJECT_NAME-auth
+          namespace: ${{ vars.namespace }}
+          values: |
+            image:
+              repository: ${{ vars.DOCKER_USER }}/PROJECT_NAME-auth
+              tag: ${{ inputs.artifactVersion }}
+            hostname: PROJECT_NAME-auth.${{ inputs.environment }}.preview.cb-demos.io
+      - name: Register deployed artifact
+        uses: cloudbees-io/register-deployed-artifact@v2
+        with:
+          artifact-id: ${{ inputs.artifact-id }}
+      - name: Publish evidence
+        uses: cloudbees-io/publish-evidence-item@v1
+        with:
+          content: |-
+            ## Deployed environment
+            [Dev frontend](https://PROJECT_NAME-auth.${{ inputs.environment }}.preview.cb-demos.io/)
+
+            Running ${{ vars.DOCKER_USER }}/PROJECT_NAME-auth:${{ inputs.artifactVersion }}
+          format: MARKDOWN
