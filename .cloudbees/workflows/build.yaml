@@ -35,7 +35,7 @@ jobs:
     vars: inherit
     secrets: inherit
     with:
-      appName: PROJECT_NAME-auth
+      appName: hackers-auth
       versionStart: "2.0"
       repo: TARGET_ORG/PROJECT_NAME-auth
     needs: test
